@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VELORA - Emergency Response System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Radar Background Animation -->
+    <div class="radar-container" id="radarContainer"></div>
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-container">
+        <div class="auth-wrapper">
+            <div class="auth-group">
+                <!-- Login Panel -->
+                <div class="login-panel login-card">
+                    <div class="card-header">
+                        <h1 class="title">VELORA</h1>
+                        <p class="subtitle">Emergency Response System</p>
+                    </div>
+
+                    <div class="card-body">
+                        <!-- Login Form -->
+                        <form class="login-form" id="loginForm">
+                            <div class="form-group">
+                                <label for="username" class="form-label">Username</label>
+                                <input 
+                                    type="text" 
+                                    id="username" 
+                                    name="username" 
+                                    class="form-input" 
+                                    placeholder="Enter username"
+                                    autocomplete="username"
+                                >
+                                <span class="error-message" id="usernameError"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="password" class="form-label">Password</label>
+                                <input 
+                                    type="password" 
+                                    id="password" 
+                                    name="password" 
+                                    class="form-input" 
+                                    placeholder="Enter password"
+                                    autocomplete="current-password"
+                                >
+                                <span class="error-message" id="passwordError"></span>
+                            </div>
+
+                            <!-- Forgot Password Link -->
+                            <div class="forgot-password-container">
+                                <a href="#" class="forgot-password-link" id="forgotPasswordLink">Forgot Password?</a>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" id="signInBtn">
+                                Sign In
+                            </button>
+                        </form>
+
+                        <!-- Divider -->
+                        <div class="divider">
+                            <span>or</span>
+                        </div>
+
+                        <!-- Google Sign-In Button -->
+                        <button class="btn btn-google" id="googleSignIn">
+                            <svg class="google-icon" viewBox="0 0 24 24" width="20" height="20">
+                                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                            </svg>
+                            <span>Sign in with Google</span>
+                        </button>
+                        <div class="google-error-container">
+                            <span class="error-message" id="googleError"></span>
+                        </div>
+                        <div class="google-success-container" id="googleSuccess" style="display: none;">
+                            <span class="success-message"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Role & Guidelines -->
+                <div class="right-column">
+                    <!-- Role Selection Panel -->
+                    <div class="role-panel role-card">
+                        <div class="role-card-header">
+                            <h2 class="role-card-title">Select Your Role</h2>
+                        </div>
+                        <div class="role-card-body">
+                            <div class="role-buttons">
+                                <button class="role-btn" data-role="victim" id="victimBtn">
+                                    <span class="role-icon">👤</span>
+                                    <span class="role-text">Victim</span>
+                                </button>
+                                <button class="role-btn" data-role="responder" id="responderBtn">
+                                    <span class="role-icon">🚨</span>
+                                    <span class="role-text">Responder</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Health Guidelines Panel -->
+                    <div class="guidelines-panel guidelines-card">
+                        <div class="guidelines-header">
+                            <h2 class="guidelines-title">Health & Safety Guidelines</h2>
+                        </div>
+                        <div class="guidelines-body">
+                            <p class="guideline-text" id="guidelineText">Remain calm and assess your surroundings.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victim Dashboard Screen -->
+    <div id="victimDashboard" class="dashboard-container" style="display: none;">
+        <!-- Home Screen -->
+        <div id="homeScreen" class="screen-content">
+            <div class="dashboard-content">
+                <!-- Profile Header -->
+                <div class="profile-header">
+                    <div class="profile-info">
+                        <h2 class="profile-username" id="victimUsername">User</h2>
+                        <p class="profile-role" id="victimRole">Victim</p>
+                    </div>
+                    <div class="status-pill" id="victimStatus">IDLE</div>
+                </div>
+
+                <!-- Emergency Greeting -->
+                <div class="emergency-greeting">
+                    <h3 class="greeting-title">Having an Emergency?</h3>
+                    <p class="greeting-text">Press the button below. Help will arrive soon.</p>
+                </div>
+
+                <!-- SOS Button -->
+                <div class="sos-container">
+                    <button class="sos-button" id="sosButton">
+                        <span class="sos-text">SOS</span>
+                    </button>
+                </div>
+
+                <!-- Health Summary Card -->
+                <div class="health-summary-card-dashboard">
+                    <h3 class="card-title">Health Summary</h3>
+                    <div class="health-stats-dashboard">
+                        <div class="health-stat-dashboard">
+                            <div class="health-icon">❤️</div>
+                            <div class="health-info">
+                                <span class="health-label">Heart Rate</span>
+                                <span class="health-value" id="dashboardHeartRate">75</span>
+                                <span class="health-unit">bpm</span>
+                            </div>
+                            <canvas class="mini-graph heart-rate-graph" id="heartRateGraph"></canvas>
+                        </div>
+                        <div class="health-stat-dashboard">
+                            <div class="health-icon">🫁</div>
+                            <div class="health-info">
+                                <span class="health-label">SpO₂</span>
+                                <span class="health-value" id="dashboardSpO2">98</span>
+                                <span class="health-unit">%</span>
+                            </div>
+                            <canvas class="mini-graph spo2-graph" id="spO2Graph"></canvas>
+                        </div>
+                        <div class="health-stat-dashboard">
+                            <div class="health-icon">🌡️</div>
+                            <div class="health-info">
+                                <span class="health-label">Temperature</span>
+                                <span class="health-value" id="dashboardTemperature">36.8</span>
+                                <span class="health-unit">°C</span>
+                            </div>
+                            <canvas class="mini-graph temperature-graph" id="temperatureGraph"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contacts Screen -->
+        <div id="contactsScreen" class="screen-content" style="display: none;">
+            <div class="dashboard-content">
+                <!-- Header Section -->
+                <div class="contacts-header">
+                    <h2 class="screen-title">Emergency Contacts</h2>
+                    <p class="contacts-subtitle">People we will notify during an emergency</p>
+                </div>
+
+                <!-- Emergency Banner -->
+                <div id="contactsEmergencyBanner" class="emergency-banner" style="display: none;">
+                    <span class="banner-icon">🚨</span>
+                    <span class="banner-text">Emergency active — contacts will be notified.</span>
+                </div>
+
+                <!-- Contacts Container -->
+                <div class="contacts-container">
+                    <div id="contactsList" class="contacts-list">
+                        <div class="empty-state-container">
+                            <p class="empty-state">No emergency contacts added yet.</p>
+                        </div>
+                    </div>
+                    <button class="add-contact-btn" id="addContactBtn">
+                        <span class="add-icon">+</span>
+                        <span>Add Contact</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Screen -->
+        <div id="statusScreen" class="screen-content" style="display: none;">
+            <div class="dashboard-content">
+                <!-- Status Header -->
+                <div class="status-header">
+                    <h2 class="screen-title">Emergency Status</h2>
+                    <div class="status-header-info">
+                        <div class="status-pill-large" id="statusPillLarge">IDLE</div>
+                        <div class="status-timestamp" id="statusTimestamp"></div>
+                    </div>
+                </div>
+
+                <!-- Empty State (when no emergency) -->
+                <div id="statusEmptyState" class="status-empty-state">
+                    <div class="empty-icon">🚨</div>
+                    <h3 class="empty-title">No Active Emergency</h3>
+                    <p class="empty-text">Your emergency status will appear here when activated.</p>
+                </div>
+
+                <!-- Emergency Active Content -->
+                <div id="statusActiveContent" class="status-active-content" style="display: none;">
+                    <!-- Incident Information Card -->
+                    <div class="incident-info-card">
+                        <h3 class="card-title">Incident Information</h3>
+                        <div class="incident-details">
+                            <div class="incident-detail-item">
+                                <span class="detail-label">Incident Type</span>
+                                <span class="detail-value" id="statusIncidentType">Not specified</span>
+                            </div>
+                            <div class="incident-detail-item">
+                                <span class="detail-label">Location</span>
+                                <span class="detail-value">Upper Hinaplanon, Iligan City</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Response Progress Timeline -->
+                    <div class="progress-timeline-card">
+                        <h3 class="card-title">Response Progress</h3>
+                        <div class="timeline-container">
+                            <div class="timeline-step" data-step="0">
+                                <div class="timeline-marker"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">Alert Sent</div>
+                                    <div class="timeline-description">Emergency alert has been dispatched</div>
+                                </div>
+                            </div>
+                            <div class="timeline-step" data-step="1">
+                                <div class="timeline-marker"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">Responders Notified</div>
+                                    <div class="timeline-description">Emergency responders have been alerted</div>
+                                </div>
+                            </div>
+                            <div class="timeline-step" data-step="2">
+                                <div class="timeline-marker"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">Responders En Route</div>
+                                    <div class="timeline-description">Help is on the way to your location</div>
+                                </div>
+                            </div>
+                            <div class="timeline-step" data-step="3">
+                                <div class="timeline-marker"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">Assistance Arriving</div>
+                                    <div class="timeline-description">Emergency assistance is arriving</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Location Visual -->
+                    <div class="location-visual-card">
+                        <h3 class="card-title">
+                            <span class="location-pulse-icon">📍</span>
+                            Live Location
+                        </h3>
+                        <div id="statusMapContainer" class="map-container"></div>
+                        <div id="mapFallback" class="map-fallback" style="display: none;">
+                            <div class="fallback-content">
+                                <span class="fallback-icon">🗺️</span>
+                                <p class="fallback-text">Live map unavailable.</p>
+                                <p class="fallback-subtext">Location tracking is still active.</p>
+                            </div>
+                        </div>
+                        <div class="map-status-indicator">
+                            <span class="status-dot"></span>
+                            <span class="status-text">Tracking Active • Accuracy ±5–10 meters</span>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="status-actions">
+                        <button class="btn btn-secondary" id="cancelEmergencyBtn">Cancel Emergency</button>
+                        <button class="btn btn-secondary" id="updateIncidentBtn">Update Incident</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Screen -->
+        <div id="historyScreen" class="screen-content" style="display: none;">
+            <div class="dashboard-content">
+                <div class="history-header">
+                    <h2 class="screen-title">Emergency History</h2>
+                    <p class="history-subtitle">Your past emergency records</p>
+                </div>
+                
+                <!-- Clear History Button -->
+                <div class="history-actions">
+                    <button class="btn btn-secondary" id="clearHistoryBtn">Clear History</button>
+                </div>
+                
+                <!-- Empty State -->
+                <div id="historyEmptyState" class="history-empty-state">
+                    <div class="empty-icon">📋</div>
+                    <h3 class="empty-title">No emergency records yet.</h3>
+                    <p class="empty-text">Your emergency activity will appear here.</p>
+                </div>
+                
+                <!-- History List -->
+                <div id="historyList" class="history-list" style="display: none;">
+                    <!-- History cards will be dynamically inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Screen -->
+        <div id="settingsScreen" class="screen-content" style="display: none;">
+            <div class="dashboard-content">
+                <div class="screen-header">
+                    <h2 class="screen-title">Settings</h2>
+                </div>
+                
+                <!-- Emergency Settings Card -->
+                <div class="settings-card">
+                    <h3 class="card-title">Emergency Settings</h3>
+                    <div class="settings-list">
+                        <div class="settings-item">
+                            <div class="settings-item-content">
+                                <span class="settings-label">Notifications</span>
+                                <span class="settings-description">Receive emergency alerts</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="notificationsToggle">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="settings-item">
+                            <div class="settings-item-content">
+                                <span class="settings-label">Vibration</span>
+                                <span class="settings-description">Haptic feedback for alerts</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="vibrationToggle">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="settings-item">
+                            <div class="settings-item-content">
+                                <span class="settings-label">Vibration Strength</span>
+                                <span class="settings-description" id="vibrationStrengthValue">Medium</span>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" id="vibrationStrengthSlider" min="1" max="5" value="3" class="settings-slider">
+                                <div class="slider-labels">
+                                    <span>Light</span>
+                                    <span>Strong</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Health Settings Card -->
+                <div class="settings-card">
+                    <h3 class="card-title">Health Settings</h3>
+                    <div class="settings-list">
+                        <div class="settings-item">
+                            <div class="settings-item-content">
+                                <span class="settings-label">Health Data Sharing</span>
+                                <span class="settings-description">Share health data with responders</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="healthDataSharingToggle">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="settings-item">
+                            <button class="btn btn-secondary settings-action-btn" id="editHealthInfoBtn">
+                                Edit Health Information
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Privacy & Location Card -->
+                <div class="settings-card">
+                    <h3 class="card-title">Privacy & Location</h3>
+                    <div class="settings-list">
+                        <div class="settings-item">
+                            <div class="settings-item-content">
+                                <span class="settings-label">Location Sharing</span>
+                                <span class="settings-description">Location is shared only during emergencies.</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="locationSharingToggle">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contacts Shortcut Card -->
+                <div class="settings-card">
+                    <h3 class="card-title">Emergency Contacts</h3>
+                    <div class="settings-list">
+                        <div class="settings-item">
+                            <button class="btn btn-secondary settings-action-btn full-width" id="manageContactsBtn">
+                                Manage Emergency Contacts
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Account Card -->
+                <div class="settings-card">
+                    <h3 class="card-title">Account</h3>
+                    <div class="settings-list">
+                        <div class="settings-item logout-item">
+                            <button class="btn btn-secondary logout-btn" id="logoutBtn">Log Out</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Incident Selection Screen -->
+        <div id="incident-selectionScreen" class="screen-content" style="display: none;">
+            <div class="dashboard-content">
+                <div class="screen-header">
+                    <h2 class="screen-title">What Happened?</h2>
+                </div>
+                <div class="incident-selection-container">
+                    <button class="incident-btn" data-incident="Accident">
+                        <span class="incident-icon">🚗</span>
+                        <span class="incident-label">Accident</span>
+                    </button>
+                    <button class="incident-btn" data-incident="Chest Pain">
+                        <span class="incident-icon">❤️</span>
+                        <span class="incident-label">Chest Pain</span>
+                    </button>
+                    <button class="incident-btn" data-incident="Breathing Difficulty">
+                        <span class="incident-icon">🫁</span>
+                        <span class="incident-label">Breathing Difficulty</span>
+                    </button>
+                    <button class="incident-btn" data-incident="Unconsciousness">
+                        <span class="incident-icon">😴</span>
+                        <span class="incident-label">Unconsciousness</span>
+                    </button>
+                    <button class="incident-btn" data-incident="Other">
+                        <span class="incident-icon">⚠️</span>
+                        <span class="incident-label">Other</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-screen="home">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Home</span>
+            </button>
+            <button class="nav-item" data-screen="contacts">
+                <span class="nav-icon">📞</span>
+                <span class="nav-label">Contacts</span>
+            </button>
+            <button class="nav-item" data-screen="status">
+                <span class="nav-icon">📍</span>
+                <span class="nav-label">Status</span>
+            </button>
+            <button class="nav-item" data-screen="history">
+                <span class="nav-icon">📋</span>
+                <span class="nav-label">History</span>
+            </button>
+            <button class="nav-item" data-screen="settings">
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-label">Menu</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Emergency Confirmation Overlay -->
+    <div id="emergencyConfirmationOverlay" class="overlay" style="display: none;">
+        <div class="overlay-content emergency-overlay">
+            <h2 class="overlay-title">Confirm Emergency?</h2>
+            <p class="overlay-text">Help will be dispatched immediately after confirmation.</p>
+            <div class="overlay-buttons">
+                <button class="btn btn-primary btn-confirm" id="confirmEmergencyBtn">Confirm</button>
+                <button class="btn btn-secondary" id="cancelConfirmBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cancel Emergency Confirmation Overlay -->
+    <div id="cancelEmergencyOverlay" class="overlay" style="display: none;">
+        <div class="overlay-content">
+            <h2 class="overlay-title">Cancel Emergency?</h2>
+            <p class="overlay-text">This will stop the emergency alert and tracking.</p>
+            <div class="overlay-buttons">
+                <button class="btn btn-danger" id="confirmCancelBtn">Yes, Cancel</button>
+                <button class="btn btn-secondary" id="keepEmergencyBtn">Keep Emergency</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logout Confirmation Overlay -->
+    <div id="logoutOverlay" class="overlay" style="display: none;">
+        <div class="overlay-content">
+            <h2 class="overlay-title">Log Out?</h2>
+            <p class="overlay-text">You will need to sign in again to access Velora.</p>
+            <div class="overlay-buttons">
+                <button class="btn btn-danger" id="confirmLogoutBtn">Yes, Log Out</button>
+                <button class="btn btn-secondary" id="cancelLogoutBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clear History Confirmation Overlay -->
+    <div id="clearHistoryOverlay" class="overlay" style="display: none;">
+        <div class="overlay-content">
+            <h2 class="overlay-title">Clear History?</h2>
+            <p class="overlay-text">This will permanently delete all emergency history records. This action cannot be undone.</p>
+            <div class="overlay-buttons">
+                <button class="btn btn-danger" id="confirmClearHistoryBtn">Yes, Clear All</button>
+                <button class="btn btn-secondary" id="cancelClearHistoryBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Contact Overlay -->
+    <div id="addContactOverlay" class="overlay" style="display: none;">
+        <div class="overlay-content">
+            <div class="overlay-header">
+                <h2 class="overlay-title" id="contactOverlayTitle">Add Emergency Contact</h2>
+                <button class="overlay-close-btn" id="closeContactOverlayBtn">×</button>
+            </div>
+            <div class="overlay-form">
+                <div class="form-group">
+                    <label for="contactNameInput" class="form-label">Name</label>
+                    <input type="text" id="contactNameInput" class="form-input" placeholder="Enter name">
+                    <span class="error-message" id="contactNameError"></span>
+                </div>
+                <div class="form-group">
+                    <label for="contactPhoneInput" class="form-label">Phone Number</label>
+                    <input type="tel" id="contactPhoneInput" class="form-input" placeholder="Enter phone number">
+                    <span class="error-message" id="contactPhoneError"></span>
+                </div>
+            </div>
+            <div class="overlay-buttons">
+                <button class="btn btn-primary" id="saveContactBtn">Save</button>
+                <button class="btn btn-danger" id="deleteContactBtn" style="display: none;">Delete</button>
+                <button class="btn btn-secondary" id="cancelContactBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Responder Dashboard Screen -->
+    <div id="responderDashboard" class="dashboard-container" style="display: none;">
+        <!-- Responder Dashboard Main Screen -->
+        <div id="responderHomeScreen" class="screen-content">
+            <div class="dashboard-content">
+                <!-- Profile Header -->
+                <div class="profile-header">
+                    <div class="profile-info">
+                        <h2 class="profile-username" id="responderUsername">Responder</h2>
+                        <p class="profile-role">Emergency Responder</p>
+                    </div>
+                    <div class="status-pill" id="responderAvailabilityStatus">AVAILABLE</div>
+                </div>
+
+                <!-- Header Section -->
+                <div class="responder-header">
+                    <h2 class="screen-title">Responder Dashboard</h2>
+                </div>
+
+                <!-- Active Emergencies List -->
+                <div id="activeEmergenciesList" class="emergencies-list">
+                    <!-- Emergency cards will be dynamically inserted here -->
+                </div>
+
+                <!-- Empty State -->
+                <div id="responderEmptyState" class="empty-state" style="display: none;">
+                    <div class="empty-icon">🚨</div>
+                    <h3 class="empty-title">No Active Emergencies</h3>
+                    <p class="empty-text">All emergencies have been responded to. Stand by for new alerts.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Responder Tracking Screen -->
+        <div id="responderTrackingScreen" class="screen-content" style="display: none;">
+            <div class="dashboard-content">
+                <!-- Header -->
+                <div class="responder-header">
+                    <h2 class="screen-title">Emergency Response</h2>
+                    <p class="responder-subtitle" id="trackingEmergencyType">Active Emergency</p>
+                </div>
+
+                <!-- Victim Status Panel -->
+                <div class="victim-status-card">
+                    <h3 class="card-title">Victim Emergency Status</h3>
+                    <div class="victim-status-content">
+                        <div class="victim-status-item">
+                            <span class="victim-status-label">Incident Reason:</span>
+                            <span class="victim-status-value" id="trackingIncidentReason">Emergency</span>
+                        </div>
+                        <div class="victim-status-item">
+                            <span class="victim-status-label">Emergency Status:</span>
+                            <span class="victim-status-badge status-active-badge">ACTIVE</span>
+                        </div>
+                        <div class="victim-status-item">
+                            <span class="victim-status-label">Time Since Triggered:</span>
+                            <span class="victim-status-value" id="trackingTimeElapsed">Just now</span>
+                        </div>
+                        <div class="victim-status-item">
+                            <span class="victim-status-label">Location:</span>
+                            <span class="victim-status-value">Upper Hinaplanon, Iligan City</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Health Vitals -->
+                <div class="responder-health-vitals-card">
+                    <h3 class="card-title">Live Health Vitals</h3>
+                    <div class="health-stats-dashboard">
+                        <div class="health-stat-dashboard" id="responderHeartRateStat">
+                            <div class="health-icon">❤️</div>
+                            <div class="health-info">
+                                <span class="health-label">Heart Rate</span>
+                                <span class="health-value" id="responderHeartRate">75</span>
+                                <span class="health-unit">bpm</span>
+                            </div>
+                            <canvas class="mini-graph heart-rate-graph" id="responderHeartRateGraph"></canvas>
+                        </div>
+                        <div class="health-stat-dashboard" id="responderSpO2Stat">
+                            <div class="health-icon">🫁</div>
+                            <div class="health-info">
+                                <span class="health-label">SpO₂</span>
+                                <span class="health-value" id="responderSpO2">98</span>
+                                <span class="health-unit">%</span>
+                            </div>
+                            <canvas class="mini-graph spo2-graph" id="responderSpO2Graph"></canvas>
+                        </div>
+                        <div class="health-stat-dashboard" id="responderTemperatureStat">
+                            <div class="health-icon">🌡️</div>
+                            <div class="health-info">
+                                <span class="health-label">Temperature</span>
+                                <span class="health-value" id="responderTemperature">36.8</span>
+                                <span class="health-unit">°C</span>
+                            </div>
+                            <canvas class="mini-graph temperature-graph" id="responderTemperatureGraph"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map Container -->
+                <div class="responder-map-card">
+                    <h3 class="card-title">Live Location</h3>
+                    <div id="responderMapContainer" class="map-container">
+                        <canvas id="responderMapCanvas" class="radar-canvas"></canvas>
+                        <div class="radar-status-indicator">
+                            <span class="status-dot"></span>
+                            <span class="status-text">Tracking Active • Accuracy ±5–10 meters</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Response Timeline -->
+                <div class="response-timeline-card">
+                    <h3 class="card-title">Response Timeline</h3>
+                    <div class="response-timeline">
+                        <div class="timeline-step" id="timelineAlertReceived">
+                            <div class="step-marker">
+                                <div class="step-icon">📡</div>
+                            </div>
+                            <div class="step-content">
+                                <div class="step-title">Alert Received</div>
+                                <div class="step-description">Emergency alert received</div>
+                            </div>
+                        </div>
+                        <div class="timeline-step" id="timelineAccepted">
+                            <div class="step-marker">
+                                <div class="step-icon">✓</div>
+                            </div>
+                            <div class="step-content">
+                                <div class="step-title">Accepted</div>
+                                <div class="step-description">Emergency accepted</div>
+                            </div>
+                        </div>
+                        <div class="timeline-step" id="timelineEnRoute">
+                            <div class="step-marker">
+                                <div class="step-icon">→</div>
+                            </div>
+                            <div class="step-content">
+                                <div class="step-title">En Route</div>
+                                <div class="step-description">Responding to location</div>
+                            </div>
+                        </div>
+                        <div class="timeline-step" id="timelineOnScene">
+                            <div class="step-marker">
+                                <div class="step-icon">📍</div>
+                            </div>
+                            <div class="step-content">
+                                <div class="step-title">On Scene</div>
+                                <div class="step-description">At emergency location</div>
+                            </div>
+                        </div>
+                        <div class="timeline-step" id="timelineResolved">
+                            <div class="step-marker">
+                                <div class="step-icon">✓</div>
+                            </div>
+                            <div class="step-content">
+                                <div class="step-title">Resolved</div>
+                                <div class="step-description">Emergency resolved</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Responder Notes (Optional) -->
+                <div class="responder-notes-card">
+                    <h3 class="card-title">Responder Notes</h3>
+                    <textarea id="responderNotesInput" class="responder-notes-input" placeholder="Add notes about the emergency (e.g., 'Victim conscious', 'Stable condition')"></textarea>
+                    <button class="btn btn-secondary" id="addNoteBtn" style="margin-top: var(--spacing-sm);">Add Note</button>
+                    <div id="responderNotesList" class="responder-notes-list"></div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="responder-actions">
+                    <button class="btn btn-primary" id="acceptEmergencyBtn" style="display: none;">Accept Emergency</button>
+                    <button class="btn btn-primary" id="markEnRouteBtn" style="display: none;">Mark En Route</button>
+                    <button class="btn btn-primary" id="markOnSceneBtn" style="display: none;">Mark On Scene</button>
+                    <button class="btn btn-danger" id="resolveEmergencyBtn" style="display: none;">Resolve Emergency</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Responder Analytics Screen -->
+        <div id="responderAnalyticsScreen" class="screen-content" style="display: none;">
+            <div class="dashboard-content">
+                <!-- Header -->
+                <div class="responder-header">
+                    <h2 class="screen-title">Analytics Dashboard</h2>
+                    <p class="responder-subtitle">Emergency response insights and patterns</p>
+                </div>
+
+                <!-- Filters -->
+                <div class="analytics-filters">
+                    <div class="filter-group">
+                        <label class="filter-label">Time Range:</label>
+                        <select id="timeRangeFilter" class="filter-select">
+                            <option value="all">All Time</option>
+                            <option value="24h">Last 24 Hours</option>
+                            <option value="7d">Last 7 Days</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Status:</label>
+                        <select id="statusFilter" class="filter-select">
+                            <option value="all">All Status</option>
+                            <option value="ACTIVE">Active</option>
+                            <option value="COMPLETED">Resolved</option>
+                            <option value="CANCELLED">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Summary Metrics -->
+                <div class="analytics-metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-icon">📊</div>
+                        <div class="metric-content">
+                            <div class="metric-label">Total Emergencies</div>
+                            <div class="metric-value" id="totalEmergencies">0</div>
+                        </div>
+                    </div>
+                    <div class="metric-card metric-active">
+                        <div class="metric-icon">🚨</div>
+                        <div class="metric-content">
+                            <div class="metric-label">Active</div>
+                            <div class="metric-value" id="activeEmergencies">0</div>
+                        </div>
+                    </div>
+                    <div class="metric-card metric-resolved">
+                        <div class="metric-icon">✅</div>
+                        <div class="metric-content">
+                            <div class="metric-label">Resolved</div>
+                            <div class="metric-value" id="resolvedEmergencies">0</div>
+                        </div>
+                    </div>
+                    <div class="metric-card metric-cancelled">
+                        <div class="metric-icon">❌</div>
+                        <div class="metric-content">
+                            <div class="metric-label">Cancelled</div>
+                            <div class="metric-value" id="cancelledEmergencies">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="analytics-charts-grid">
+                    <!-- Incident Type Distribution -->
+                    <div class="analytics-card">
+                        <h3 class="card-title">Incident Type Distribution</h3>
+                        <div id="incidentTypeChart" class="chart-container">
+                            <div class="chart-empty-state" id="incidentTypeEmpty" style="display: none;">
+                                <p>No incident data available yet.</p>
+                            </div>
+                            <canvas id="incidentTypeCanvas" class="chart-canvas"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Response Time Analysis -->
+                    <div class="analytics-card">
+                        <h3 class="card-title">Response Time Analysis</h3>
+                        <div id="responseTimeContainer" class="response-time-container">
+                            <div class="response-time-empty" id="responseTimeEmpty" style="display: none;">
+                                <p>No response time data available.</p>
+                            </div>
+                            <div class="response-time-stats" id="responseTimeStats">
+                                <div class="response-time-item">
+                                    <span class="response-time-label">Average:</span>
+                                    <span class="response-time-value" id="avgResponseTime">--</span>
+                                </div>
+                                <div class="response-time-item">
+                                    <span class="response-time-label">Fastest:</span>
+                                    <span class="response-time-value" id="fastestResponseTime">--</span>
+                                </div>
+                                <div class="response-time-item">
+                                    <span class="response-time-label">Slowest:</span>
+                                    <span class="response-time-value" id="slowestResponseTime">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Time of Day & Location Row -->
+                <div class="analytics-charts-grid">
+                    <!-- Time of Day Heat Analysis -->
+                    <div class="analytics-card">
+                        <h3 class="card-title">Time of Day Activity</h3>
+                        <div id="timeOfDayChart" class="time-of-day-chart">
+                            <div class="time-of-day-empty" id="timeOfDayEmpty" style="display: none;">
+                                <p>No time data available yet.</p>
+                            </div>
+                            <div class="time-of-day-bars" id="timeOfDayBars">
+                                <div class="time-bar">
+                                    <div class="time-bar-label">Morning<br>(6AM-12PM)</div>
+                                    <div class="time-bar-container">
+                                        <div class="time-bar-fill" id="morningBar" data-count="0"></div>
+                                    </div>
+                                    <div class="time-bar-value" id="morningValue">0</div>
+                                </div>
+                                <div class="time-bar">
+                                    <div class="time-bar-label">Afternoon<br>(12PM-6PM)</div>
+                                    <div class="time-bar-container">
+                                        <div class="time-bar-fill" id="afternoonBar" data-count="0"></div>
+                                    </div>
+                                    <div class="time-bar-value" id="afternoonValue">0</div>
+                                </div>
+                                <div class="time-bar">
+                                    <div class="time-bar-label">Evening<br>(6PM-12AM)</div>
+                                    <div class="time-bar-container">
+                                        <div class="time-bar-fill" id="eveningBar" data-count="0"></div>
+                                    </div>
+                                    <div class="time-bar-value" id="eveningValue">0</div>
+                                </div>
+                                <div class="time-bar">
+                                    <div class="time-bar-label">Night<br>(12AM-6AM)</div>
+                                    <div class="time-bar-container">
+                                        <div class="time-bar-fill" id="nightBar" data-count="0"></div>
+                                    </div>
+                                    <div class="time-bar-value" id="nightValue">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Location Activity Snapshot -->
+                    <div class="analytics-card">
+                        <h3 class="card-title">Location Activity</h3>
+                        <div id="locationActivityContainer" class="location-activity-container">
+                            <div class="location-activity-empty" id="locationActivityEmpty" style="display: none;">
+                                <p>No location data available yet.</p>
+                            </div>
+                            <div class="location-activity-visual" id="locationActivityVisual">
+                                <div class="location-label">Upper Hinaplanon, Iligan City</div>
+                                <canvas id="locationActivityCanvas" class="location-canvas"></canvas>
+                                <div class="location-density" id="locationDensity">Activity: <span id="locationDensityValue">0</span> emergencies</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity Log -->
+                <div class="analytics-card">
+                    <h3 class="card-title">Recent Activity</h3>
+                    <div id="recentActivityContainer" class="recent-activity-container">
+                        <div class="recent-activity-empty" id="recentActivityEmpty" style="display: none;">
+                            <p>No recent activity to display.</p>
+                        </div>
+                        <div class="recent-activity-list" id="recentActivityList">
+                            <!-- Activity items will be dynamically inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Responder Settings Screen -->
+        <div id="responderSettingsScreen" class="screen-content" style="display: none;">
+            <div class="dashboard-content">
+                <!-- Header -->
+                <div class="responder-header">
+                    <h2 class="screen-title">Settings</h2>
+                </div>
+
+                <!-- Availability Settings Card -->
+                <div class="settings-card">
+                    <h3 class="card-title">Availability</h3>
+                    <div class="settings-list">
+                        <div class="settings-item">
+                            <div class="settings-label-group">
+                                <label class="settings-label">Available for Emergencies</label>
+                                <p class="settings-description">Toggle to accept or decline new emergency assignments</p>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="responderAvailabilityToggle" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Account Card -->
+                <div class="settings-card">
+                    <h3 class="card-title">Account</h3>
+                    <div class="settings-list">
+                        <button class="btn btn-secondary logout-btn" id="responderLogoutBtn">Log Out</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Responder Bottom Navigation -->
+        <nav class="bottom-nav">
+            <div class="nav-item active" data-screen="responder-home">
+                <span class="nav-icon">🚨</span>
+                <span class="nav-label">Emergencies</span>
+            </div>
+            <div class="nav-item" data-screen="responder-tracking">
+                <span class="nav-icon">📍</span>
+                <span class="nav-label">Tracking</span>
+            </div>
+            <div class="nav-item" data-screen="responder-analytics">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">Analytics</span>
+            </div>
+            <div class="nav-item" data-screen="responder-settings">
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-label">Settings</span>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Responder Logout Overlay -->
+    <div id="responderLogoutOverlay" class="overlay" style="display: none;">
+        <div class="overlay-content">
+            <h2 class="overlay-title">Log Out?</h2>
+            <p class="overlay-text">You will need to sign in again to access Velora.</p>
+            <div class="overlay-buttons">
+                <button class="btn btn-danger" id="confirmResponderLogoutBtn">Yes, Log Out</button>
+                <button class="btn btn-secondary" id="cancelResponderLogoutBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resolve Emergency Confirmation Overlay -->
+    <div id="resolveEmergencyOverlay" class="overlay" style="display: none;">
+        <div class="overlay-content">
+            <h2 class="overlay-title">Resolve Emergency</h2>
+            <p class="overlay-text">Select the resolution type:</p>
+            <div class="overlay-form">
+                <div class="form-group">
+                    <label class="radio-option">
+                        <input type="radio" name="resolutionType" value="resolved" checked>
+                        <span>Resolved on Site</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="resolutionType" value="transported">
+                        <span>Transported to Hospital</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="resolutionType" value="false-alarm">
+                        <span>False Alarm</span>
+                    </label>
+                </div>
+            </div>
+            <div class="overlay-buttons">
+                <button class="btn btn-danger" id="confirmResolveBtn">Confirm Resolution</button>
+                <button class="btn btn-secondary" id="cancelResolveBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase Module (ES6) - SINGLE SOURCE OF TRUTH -->
+    <script type="module" src="js/firebase.js"></script>
+    
+    <!-- Firebase Services (ES6 Modules) -->
+    <script type="module" src="js/firebase-db.js"></script>
+    <script type="module" src="js/firebase-emergency.js"></script>
+    
+    <!-- Make Firebase available globally for non-module scripts -->
+    <script type="module">
+        import { app, db } from './js/firebase.js';
+        window.firebaseApp = app;
+        window.firebaseDb = db;
+        if (app && db) {
+            console.log('Firebase exported to window for non-module scripts');
+        } else {
+            console.log('Firebase not configured - using localStorage only');
+        }
+    </script>
+
+    <!-- Core Scripts (Non-module, loaded in order) -->
+    <script src="js/state.js"></script>
+    <script src="js/router.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/maps.js"></script>
+    <script src="js/emergency.js"></script>
+    <script src="js/victim.js"></script>
+    <script src="js/guidelines.js"></script>
+    <script src="js/health-summary.js"></script>
+    <script src="js/responder.js"></script>
+    <script src="js/analytics.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
