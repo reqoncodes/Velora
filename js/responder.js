@@ -44,9 +44,21 @@ const ResponderSystem = {
         // Set up real-time listener
         if (typeof FirebaseEmergency !== 'undefined') {
             this.activeEmergenciesUnsubscribe = FirebaseEmergency.subscribeToActiveEmergencies((emergencies) => {
-                console.log('Active emergencies updated (real-time):', emergencies);
-                // Update AppState
-                AppState.emergencyHistory = emergencies.filter(e => e.status === 'ACTIVE');
+                console.log('🔥 Active emergencies updated (real-time):', emergencies);
+                // Store active emergencies for responder dashboard
+                // Don't overwrite AppState.emergencyHistory completely - merge instead
+                const activeIds = new Set(emergencies.map(e => e.id));
+                // Remove old active emergencies from AppState
+                AppState.emergencyHistory = AppState.emergencyHistory.filter(e => e.status !== 'ACTIVE' || activeIds.has(e.id));
+                // Add/update new active emergencies
+                emergencies.forEach(emergency => {
+                    const existing = AppState.emergencyHistory.findIndex(e => e.id === emergency.id);
+                    if (existing >= 0) {
+                        AppState.emergencyHistory[existing] = emergency;
+                    } else {
+                        AppState.emergencyHistory.push(emergency);
+                    }
+                });
                 // Reload dashboard
                 this.loadResponderDashboard();
             });
@@ -74,11 +86,13 @@ const ResponderSystem = {
             }
         }
         
-        // Fallback to localStorage if Firebase not available or empty
+        // NO localStorage fallback - Firestore is the single source of truth
+        // If Firebase is not available or empty, show empty state
         if (activeEmergencies.length === 0) {
-            activeEmergencies = AppState.emergencyHistory.filter(entry => 
-                entry.status === "ACTIVE"
-            );
+            console.log('📭 No active emergencies found in Firestore');
+            emptyState.style.display = 'block';
+            emergenciesList.style.display = 'none';
+            return;
         }
         
         if (activeEmergencies.length === 0) {
@@ -150,18 +164,33 @@ const ResponderSystem = {
     },
     
     formatTimeElapsed(timestamp) {
+        if (!timestamp) return 'Just now';
+        
         const now = new Date();
-        const start = new Date(timestamp);
+        let start;
+        
+        // Handle Firestore Timestamp
+        if (timestamp && typeof timestamp.toDate === 'function') {
+            start = timestamp.toDate();
+        } else if (timestamp && timestamp.seconds) {
+            start = new Date(timestamp.seconds * 1000);
+        } else {
+            start = new Date(timestamp);
+        }
+        
         const diffMs = now - start;
         const diffMins = Math.floor(diffMs / 60000);
         const diffHours = Math.floor(diffMins / 60);
+        const diffDays = Math.floor(diffHours / 24);
         
         if (diffMins < 1) {
             return 'Just now';
         } else if (diffMins < 60) {
             return `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
-        } else {
+        } else if (diffHours < 24) {
             return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
+        } else {
+            return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
         }
     },
     
@@ -170,10 +199,16 @@ const ResponderSystem = {
         AppState.responderState.activeEmergencyId = emergencyId;
         AppState.responderState.isAvailable = false;
         
-        // Update emergency in Firebase (fire-and-forget)
+        // Update emergency in Firestore (fire-and-forget)
         if (typeof FirebaseEmergency !== 'undefined' && AppState.username) {
-            FirebaseEmergency.acceptEmergency(emergencyId, AppState.username).catch(err => {
-                console.error('Error accepting emergency in Firebase:', err);
+            FirebaseEmergency.acceptEmergency(emergencyId, AppState.username).then(success => {
+                if (success) {
+                    console.log('✅ Emergency accepted in Firestore');
+                } else {
+                    console.error('❌ Failed to accept emergency in Firestore');
+                }
+            }).catch(err => {
+                console.error('❌ Error accepting emergency in Firestore:', err);
             });
         }
         
@@ -198,13 +233,35 @@ const ResponderSystem = {
         this.loadTrackingScreen(emergencyId, true);
     },
     
-    loadTrackingScreen(emergencyId, viewOnly = false) {
-        // Find emergency
-        const emergency = AppState.emergencyHistory.find(e => e.id === emergencyId);
+    async loadTrackingScreen(emergencyId, viewOnly = false) {
+        console.log('📍 Loading tracking screen for emergency:', emergencyId);
+        
+        // Find emergency from AppState first
+        let emergency = AppState.emergencyHistory.find(e => e.id === emergencyId);
+        
+        // If not found, try to get from Firebase
+        if (!emergency && typeof FirebaseEmergency !== 'undefined') {
+            console.log('Emergency not in AppState, fetching from Firebase...');
+            try {
+                const activeEmergencies = await FirebaseEmergency.getActiveEmergencies();
+                emergency = activeEmergencies.find(e => e.id === emergencyId);
+                if (emergency) {
+                    // Add to AppState for future reference
+                    AppState.emergencyHistory.push(emergency);
+                    console.log('✅ Emergency loaded from Firebase:', emergency);
+                }
+            } catch (error) {
+                console.error('Error fetching emergency from Firebase:', error);
+            }
+        }
+        
         if (!emergency) {
-            console.error('Emergency not found:', emergencyId);
+            console.error('❌ Emergency not found:', emergencyId);
+            console.log('Available emergencies in AppState:', AppState.emergencyHistory.map(e => ({ id: e.id, status: e.status })));
             return;
         }
+        
+        console.log('✅ Emergency found:', emergency);
         
         this.currentEmergencyId = emergencyId;
         
@@ -216,7 +273,25 @@ const ResponderSystem = {
         
         const incidentReason = document.getElementById('trackingIncidentReason');
         if (incidentReason) {
-            incidentReason.textContent = emergency.incidentType || 'Emergency';
+            // Show reason if available, otherwise show incident type
+            incidentReason.textContent = emergency.reason || emergency.incidentType || 'Emergency';
+        }
+        
+        // Update vitals display if available from Firestore
+        if (emergency.vitals) {
+            const hrElement = document.getElementById('responderHeartRate');
+            const spO2Element = document.getElementById('responderSpO2');
+            const tempElement = document.getElementById('responderTemperature');
+            
+            if (hrElement && emergency.vitals.heartRate) {
+                hrElement.textContent = Math.round(emergency.vitals.heartRate);
+            }
+            if (spO2Element && emergency.vitals.oxygen) {
+                spO2Element.textContent = Math.round(emergency.vitals.oxygen);
+            }
+            if (tempElement && emergency.vitals.temperature) {
+                tempElement.textContent = parseFloat(emergency.vitals.temperature).toFixed(1);
+            }
         }
         
         // Update time elapsed
@@ -226,12 +301,18 @@ const ResponderSystem = {
         // Initialize health vitals
         this.initHealthVitals();
         
-        // Initialize map (reinitialize each time to ensure it's visible)
+        // Initialize GPS radar map (reinitialize each time to ensure it's visible)
         if (typeof Maps !== 'undefined') {
             // Reset map initialization flag to allow reinitialization
             Maps.responderMapInitialized = false;
-            Maps.initResponderMap();
-            this.mapInitialized = true;
+            // Small delay to ensure DOM is ready
+            setTimeout(() => {
+                Maps.initResponderMap();
+                this.mapInitialized = true;
+                console.log('✅ GPS Radar initialized on responder tracking screen');
+            }, 100);
+        } else {
+            console.warn('⚠️ Maps module not available');
         }
         
         // Check if this emergency is accepted by current responder
@@ -303,38 +384,43 @@ const ResponderSystem = {
     },
     
     updateActionButtons(viewOnly) {
+        const acceptBtn = document.getElementById('acceptEmergencyBtn');
         const enRouteBtn = document.getElementById('markEnRouteBtn');
-        const arrivedBtn = document.getElementById('markArrivedBtn');
+        const onSceneBtn = document.getElementById('markOnSceneBtn');
         const resolveBtn = document.getElementById('resolveEmergencyBtn');
         
         if (viewOnly || AppState.responderState.activeEmergencyId === null) {
-            // View only mode or not accepted
+            // View only mode or not accepted - show accept button only
+            if (acceptBtn) acceptBtn.style.display = 'block';
             if (enRouteBtn) enRouteBtn.style.display = 'none';
-            if (arrivedBtn) arrivedBtn.style.display = 'none';
+            if (onSceneBtn) onSceneBtn.style.display = 'none';
             if (resolveBtn) resolveBtn.style.display = 'none';
             return;
         }
+        
+        // Hide accept button if already accepted
+        if (acceptBtn) acceptBtn.style.display = 'none';
         
         // Show appropriate button based on current step
         if (this.currentTrackingStep === 0) {
             // Just accepted - show "Mark En Route"
             if (enRouteBtn) enRouteBtn.style.display = 'block';
-            if (arrivedBtn) arrivedBtn.style.display = 'none';
+            if (onSceneBtn) onSceneBtn.style.display = 'none';
             if (resolveBtn) resolveBtn.style.display = 'none';
         } else if (this.currentTrackingStep === 1) {
-            // En route - show "Mark Arrived"
+            // En route - show "Mark On Scene"
             if (enRouteBtn) enRouteBtn.style.display = 'none';
-            if (arrivedBtn) arrivedBtn.style.display = 'block';
+            if (onSceneBtn) onSceneBtn.style.display = 'block';
             if (resolveBtn) resolveBtn.style.display = 'none';
         } else if (this.currentTrackingStep === 2) {
-            // Arrived - show "Resolve Emergency"
+            // On scene - show "Resolve Emergency"
             if (enRouteBtn) enRouteBtn.style.display = 'none';
-            if (arrivedBtn) arrivedBtn.style.display = 'none';
+            if (onSceneBtn) onSceneBtn.style.display = 'none';
             if (resolveBtn) resolveBtn.style.display = 'block';
         } else {
             // Resolved - hide all
             if (enRouteBtn) enRouteBtn.style.display = 'none';
-            if (arrivedBtn) arrivedBtn.style.display = 'none';
+            if (onSceneBtn) onSceneBtn.style.display = 'none';
             if (resolveBtn) resolveBtn.style.display = 'none';
         }
     },
@@ -768,24 +854,29 @@ const ResponderSystem = {
     updateTimeElapsed(startedAt) {
         const timeElement = document.getElementById('trackingTimeElapsed');
         if (!timeElement) return;
-        const now = new Date();
-        const start = new Date(startedAt);
-        const diffMs = now - start;
-        const diffMins = Math.floor(diffMs / 60000);
-        const diffHours = Math.floor(diffMins / 60);
-        const diffSecs = Math.floor((diffMs % 60000) / 1000);
-        if (diffMins < 1) {
-            timeElement.textContent = `${diffSecs} second${diffSecs !== 1 ? 's' : ''} ago`;
-        } else if (diffMins < 60) {
-            timeElement.textContent = `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
-        } else {
-            timeElement.textContent = `${diffHours} hour${diffHours !== 1 ? 's' : ''} ${diffMins % 60} min ago`;
+        
+        if (!startedAt) {
+            timeElement.textContent = 'Just now';
+            return;
         }
+        
+        const elapsed = this.formatTimeElapsed(startedAt);
+        timeElement.textContent = elapsed;
     },
     
     startTimeElapsedUpdates(startedAt) {
-        this.stopTimeElapsedUpdates();
-        this.timeElapsedInterval = setInterval(() => this.updateTimeElapsed(startedAt), 1000);
+        // Clear existing interval
+        if (this.timeElapsedInterval) {
+            clearInterval(this.timeElapsedInterval);
+        }
+        
+        // Update immediately
+        this.updateTimeElapsed(startedAt);
+        
+        // Update every second
+        this.timeElapsedInterval = setInterval(() => {
+            this.updateTimeElapsed(startedAt);
+        }, 1000);
     },
     
     stopTimeElapsedUpdates() {

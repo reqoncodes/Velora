@@ -4,6 +4,8 @@
 const EmergencySystem = {
     progressInterval: null,
     
+    emergencyStatusUnsubscribe: null, // Real-time listener for victim emergency status
+    
     init() {
         this.initSOSButton();
         this.initEmergencyOverlay();
@@ -18,6 +20,71 @@ const EmergencySystem = {
         if (typeof HealthSummary !== 'undefined') {
             HealthSummary.isDashboard = true;
             HealthSummary.initDashboard();
+        }
+        
+        // Set up real-time listener for victim emergency status (to see responder acceptance)
+        this.setupVictimEmergencyStatusListener();
+    },
+    
+    setupVictimEmergencyStatusListener() {
+        // Clean up existing listener
+        if (this.emergencyStatusUnsubscribe) {
+            this.emergencyStatusUnsubscribe();
+            this.emergencyStatusUnsubscribe = null;
+        }
+        
+        // Only set up if user is authenticated and is a victim
+        if (AppState.role !== 'victim' || !AppState.username) {
+            return;
+        }
+        
+        // Set up real-time listener for active emergency
+        if (typeof FirebaseEmergency !== 'undefined' && AppState.username) {
+            this.emergencyStatusUnsubscribe = FirebaseEmergency.subscribeToActiveEmergencyForVictim(
+                AppState.username,
+                (emergency) => {
+                    if (emergency) {
+                        console.log('🔥 Victim emergency status updated:', emergency);
+                        
+                        // Update AppState with latest emergency status
+                        if (emergency.status === 'ACCEPTED') {
+                            // Update status display to show responder accepted
+                            this.updateVictimStatusDisplay(emergency);
+                        }
+                        
+                        // Store Firebase ID if we have an active emergency
+                        if (emergency.status === 'ACTIVE' || emergency.status === 'ACCEPTED') {
+                            AppState.emergency.firebaseId = emergency.id;
+                            AppState.emergency.status = emergency.status === 'ACCEPTED' ? 'ACCEPTED' : 'EMERGENCY';
+                        }
+                    } else {
+                        // No active emergency
+                        if (AppState.emergency.status === 'EMERGENCY' || AppState.emergency.status === 'ACCEPTED') {
+                            // Emergency was resolved or cancelled
+                            console.log('Emergency no longer active');
+                        }
+                    }
+                }
+            );
+        }
+    },
+    
+    updateVictimStatusDisplay(emergency) {
+        // Update status screen if visible
+        if (AppState.currentScreen === 'status') {
+            this.updateStatusScreen();
+        }
+        
+        // Update profile header status
+        const statusElement = document.getElementById('victimStatus');
+        if (statusElement) {
+            if (emergency.status === 'ACCEPTED') {
+                statusElement.textContent = 'RESPONDER ACCEPTED';
+                statusElement.className = 'status-pill status-responder-accepted';
+            } else if (emergency.status === 'ACTIVE') {
+                statusElement.textContent = 'EMERGENCY';
+                statusElement.className = 'status-pill status-emergency';
+            }
         }
     },
     
@@ -162,15 +229,33 @@ const EmergencySystem = {
             saveEmergencyHistory();
         }
         
-        // Update emergency in Firebase (fire-and-forget)
+        // Update emergency in Firestore with incident type and reason
         if (AppState.emergency.firebaseId && typeof FirebaseEmergency !== 'undefined') {
-            FirebaseEmergency.updateEmergency(AppState.emergency.firebaseId, {
+            // Get current vitals
+            let vitals = null;
+            if (typeof HealthSummary !== 'undefined' && HealthSummary.healthData) {
+                vitals = {
+                    heartRate: HealthSummary.healthData.heartRate,
+                    oxygen: HealthSummary.healthData.spO2,
+                    temperature: HealthSummary.healthData.temperature
+                };
+            }
+            
+            const updates = {
                 incidentType: incidentType,
+                reason: this.getIncidentReason(incidentType),
                 priority: FirebaseEmergency.calculatePriority ? FirebaseEmergency.calculatePriority(incidentType) : "MEDIUM"
-            }).then(() => {
-                console.log('Emergency updated in Firebase with incident type:', incidentType);
+            };
+            
+            // Update vitals if available
+            if (vitals) {
+                updates.vitals = vitals;
+            }
+            
+            FirebaseEmergency.updateEmergency(AppState.emergency.firebaseId, updates).then(() => {
+                console.log('✅ Emergency updated in Firestore with incident type:', incidentType);
             }).catch(err => {
-                console.error('Error updating emergency in Firebase:', err);
+                console.error('❌ Error updating emergency in Firestore:', err);
             });
         }
         
@@ -194,7 +279,30 @@ const EmergencySystem = {
         const contactsList = document.getElementById('contactsList');
         if (!contactsList) return;
         
+        // Clear the list completely
         contactsList.innerHTML = '';
+        
+        // Remove duplicates from AppState.contacts before displaying
+        // Use a Map to track unique contacts by name+phone combination
+        const uniqueContactsMap = new Map();
+        
+        AppState.contacts.forEach(contact => {
+            if (contact && contact.name && contact.phone) {
+                const key = `${contact.name.toLowerCase().trim()}-${contact.phone.trim()}`;
+                // Keep the first occurrence or the one with a valid ID
+                if (!uniqueContactsMap.has(key) || !uniqueContactsMap.get(key).id) {
+                    uniqueContactsMap.set(key, contact);
+                }
+            }
+        });
+        
+        // Update AppState with deduplicated contacts
+        AppState.contacts = Array.from(uniqueContactsMap.values());
+        
+        // Save deduplicated contacts back to storage
+        if (AppState.contacts.length > 0) {
+            saveContacts();
+        }
         
         if (AppState.contacts.length === 0) {
             contactsList.innerHTML = `
@@ -481,15 +589,35 @@ const EmergencySystem = {
             }
         } else {
             // Add new contact - use string ID for Firestore compatibility
+            // Use a more unique ID to prevent duplicates
             const newContact = {
-                id: String(Date.now()), // Convert to string for Firestore
+                id: String(Date.now()) + '-' + Math.random().toString(36).substr(2, 9),
                 name: name,
                 phone: phone
             };
+            
+            // Check if contact already exists (prevent duplicates)
+            const existingContact = AppState.contacts.find(c => 
+                c.name.toLowerCase() === name.toLowerCase() && c.phone === phone
+            );
+            
+            if (existingContact) {
+                console.warn('Contact already exists:', existingContact);
+                this.closeContactOverlay();
+                this.loadContactsDisplay();
+                return;
+            }
+            
             AppState.contacts.push(newContact);
             saveContacts();
             console.log('Contact added:', newContact);
         }
+        
+        // Clear input fields
+        const nameInputField = document.getElementById('contactNameInput');
+        const phoneInputField = document.getElementById('contactPhoneInput');
+        if (nameInputField) nameInputField.value = '';
+        if (phoneInputField) phoneInputField.value = '';
         
         // Close overlay and reload display
         this.closeContactOverlay();

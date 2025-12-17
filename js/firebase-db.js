@@ -64,8 +64,8 @@ const FirebaseDB = {
     },
     
     async saveContacts(userId, contacts) {
-        // Always save to localStorage first (fast)
-        localStorage.setItem('velora_contacts', JSON.stringify(contacts));
+        // Note: localStorage is already saved by state.js saveContacts() function
+        // We only handle Firebase here to avoid duplicate localStorage writes
         
         if (!firebaseReady || !userId || !db) {
             return;

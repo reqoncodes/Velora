@@ -36,12 +36,24 @@ async function loadContacts() {
     if (typeof FirebaseDB !== 'undefined' && AppState.username) {
         try {
             const contacts = await FirebaseDB.loadContacts(AppState.username);
-            AppState.contacts = contacts.map(contact => {
-                if (!contact.id) {
-                    contact.id = Date.now() + Math.random();
+            // Remove duplicates based on name and phone
+            const uniqueContacts = [];
+            const seen = new Set();
+            
+            contacts.forEach(contact => {
+                const key = `${contact.name.toLowerCase()}-${contact.phone}`;
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    if (!contact.id) {
+                        contact.id = String(Date.now()) + '-' + Math.random().toString(36).substr(2, 9);
+                    }
+                    uniqueContacts.push(contact);
                 }
-                return contact;
             });
+            
+            AppState.contacts = uniqueContacts;
+            // Update localStorage with deduplicated contacts
+            localStorage.setItem('velora_contacts', JSON.stringify(AppState.contacts));
             return;
         } catch (error) {
             console.error('Error loading contacts:', error);
@@ -53,13 +65,24 @@ async function loadContacts() {
     if (stored) {
         try {
             const parsed = JSON.parse(stored);
-            // Ensure all contacts have IDs
-            AppState.contacts = parsed.map(contact => {
-                if (!contact.id) {
-                    contact.id = Date.now() + Math.random();
+            // Remove duplicates based on name and phone
+            const uniqueContacts = [];
+            const seen = new Set();
+            
+            parsed.forEach(contact => {
+                const key = `${contact.name.toLowerCase()}-${contact.phone}`;
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    if (!contact.id) {
+                        contact.id = String(Date.now()) + '-' + Math.random().toString(36).substr(2, 9);
+                    }
+                    uniqueContacts.push(contact);
                 }
-                return contact;
             });
+            
+            AppState.contacts = uniqueContacts;
+            // Update localStorage with deduplicated contacts
+            localStorage.setItem('velora_contacts', JSON.stringify(AppState.contacts));
         } catch (e) {
             AppState.contacts = [];
         }

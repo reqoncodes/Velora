@@ -15,6 +15,26 @@ const Auth = {
         this.googleError = document.getElementById('googleError');
         this.googleSuccess = document.getElementById('googleSuccess');
         
+        // Check if buttons exist
+        if (!this.victimBtn || !this.responderBtn) {
+            console.error('❌ Role buttons not found!', {
+                victimBtn: !!this.victimBtn,
+                responderBtn: !!this.responderBtn
+            });
+            // Try again after a short delay (DOM might not be ready)
+            setTimeout(() => {
+                this.victimBtn = document.getElementById('victimBtn');
+                this.responderBtn = document.getElementById('responderBtn');
+                if (this.victimBtn && this.responderBtn) {
+                    console.log('✅ Role buttons found on retry');
+                    this.initRoleSelection();
+                } else {
+                    console.error('❌ Role buttons still not found after retry');
+                }
+            }, 100);
+            return;
+        }
+        
         // Selected role
         this.selectedRole = null;
         
@@ -32,13 +52,43 @@ const Auth = {
     },
     
     initRoleSelection() {
-        this.victimBtn.addEventListener('click', () => {
+        if (!this.victimBtn || !this.responderBtn) {
+            console.error('❌ Cannot initialize role selection - buttons not found');
+            return;
+        }
+        
+        console.log('✅ Initializing role selection buttons');
+        
+        // Remove any existing listeners by cloning
+        const newVictimBtn = this.victimBtn.cloneNode(true);
+        const newResponderBtn = this.responderBtn.cloneNode(true);
+        this.victimBtn.parentNode.replaceChild(newVictimBtn, this.victimBtn);
+        this.responderBtn.parentNode.replaceChild(newResponderBtn, this.responderBtn);
+        this.victimBtn = newVictimBtn;
+        this.responderBtn = newResponderBtn;
+        
+        // Add event listeners
+        this.victimBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            console.log('👤 Victim button clicked');
             this.selectRole('victim');
         });
         
-        this.responderBtn.addEventListener('click', () => {
+        this.responderBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            console.log('🚨 Responder button clicked');
             this.selectRole('responder');
         });
+        
+        // Ensure buttons are clickable
+        this.victimBtn.style.pointerEvents = 'auto';
+        this.victimBtn.style.cursor = 'pointer';
+        this.responderBtn.style.pointerEvents = 'auto';
+        this.responderBtn.style.cursor = 'pointer';
+        
+        console.log('✅ Role selection initialized');
     },
     
     selectRole(role) {

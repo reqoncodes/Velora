@@ -19,32 +19,38 @@ const Maps = {
     responderMapInitialized: false,
     
     initResponderMap() {
-        // Guard: Only initialize once
-        if (this.responderMapInitialized) {
-            return;
-        }
-        
         const mapContainer = document.getElementById('responderMapContainer');
         if (!mapContainer) {
-            console.warn('Responder map container not found');
+            console.warn('⚠️ Responder map container not found');
             return;
         }
         
         const canvas = document.getElementById('responderMapCanvas');
         if (!canvas) {
-            console.warn('Responder map canvas not found');
+            console.warn('⚠️ Responder map canvas not found');
             return;
         }
         
+        // Always reinitialize to ensure it's visible
+        // Clear any existing animation
+        if (this.responderRadarAnimation) {
+            cancelAnimationFrame(this.responderRadarAnimation);
+        }
+        
         // Set canvas size
-        canvas.width = mapContainer.clientWidth;
-        canvas.height = 300;
+        const resizeCanvas = () => {
+            canvas.width = mapContainer.clientWidth || 400;
+            canvas.height = 300;
+        };
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
         
         // Initialize radar animation for responder
         this.initResponderRadarAnimation(canvas);
         
         // Mark as initialized
         this.responderMapInitialized = true;
+        console.log('✅ GPS Radar initialized for responder');
     },
     
     initResponderRadarAnimation(canvas) {
@@ -167,10 +173,11 @@ const Maps = {
                 angle = 0;
             }
             
-            requestAnimationFrame(draw);
+            this.responderRadarAnimation = requestAnimationFrame(draw);
         };
         
-        draw();
+        // Start animation
+        this.responderRadarAnimation = requestAnimationFrame(draw);
     },
     
     initStatusMap() {

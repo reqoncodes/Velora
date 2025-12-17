@@ -35,16 +35,33 @@ const FirebaseEmergency = {
     // ============================================
     // CREATE EMERGENCY
     // ============================================
-    async createEmergency(userId, incidentType = null) {
+    async createEmergency(userId, incidentType = null, reason = null, vitals = null) {
         if (!firebaseReady || !userId || !db) {
             // Silent fail - Firebase not configured, using localStorage only
             return null;
         }
         
         try {
+            // Get current vitals if not provided
+            if (!vitals && typeof HealthSummary !== 'undefined' && HealthSummary.healthData) {
+                vitals = {
+                    heartRate: HealthSummary.healthData.heartRate,
+                    oxygen: HealthSummary.healthData.spO2,
+                    temperature: HealthSummary.healthData.temperature
+                };
+            } else if (!vitals) {
+                // Default vitals if HealthSummary not available
+                vitals = {
+                    heartRate: 75,
+                    oxygen: 98,
+                    temperature: 36.8
+                };
+            }
+            
             const emergencyData = {
-                userId: userId,
+                victimUid: userId, // Changed from userId to victimUid
                 incidentType: incidentType,
+                reason: reason || incidentType || "Emergency assistance needed",
                 priority: incidentType ? calculatePriority(incidentType) : "MEDIUM",
                 location: "Upper Hinaplanon, Iligan City",
                 coordinates: {
@@ -52,10 +69,12 @@ const FirebaseEmergency = {
                     lng: 124.2460
                 },
                 status: "ACTIVE",
+                responderUid: null, // Changed from responderId to responderUid
                 startedAt: serverTimestamp(),
+                acceptedAt: null,
                 endedAt: null,
-                responderId: null,
                 resolutionType: null,
+                vitals: vitals, // Include vitals
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp()
             };
@@ -63,10 +82,13 @@ const FirebaseEmergency = {
             const emergenciesRef = collection(db, 'emergencies');
             const docRef = await addDoc(emergenciesRef, emergencyData);
             
-            console.log('🚨 Emergency created in Firebase:', docRef.id);
+            console.log('🚨 Emergency created in Firestore:', docRef.id);
+            console.log('   Incident Type:', incidentType);
+            console.log('   Reason:', reason);
+            console.log('   Vitals:', vitals);
             return docRef.id;
         } catch (error) {
-            console.error('Error creating emergency in Firebase:', error);
+            console.error('❌ Error creating emergency in Firestore:', error);
             return null;
         }
     },
@@ -131,14 +153,15 @@ const FirebaseEmergency = {
     // ============================================
     // ACCEPT EMERGENCY (RESPONDER)
     // ============================================
-    async acceptEmergency(emergencyId, responderId) {
+    async acceptEmergency(emergencyId, responderUid) {
         if (!firebaseReady || !emergencyId || !db) {
             return false;
         }
         
         return await this.updateEmergency(emergencyId, {
-            responderId: responderId,
-            status: "ACTIVE" // Ensure it stays active
+            responderUid: responderUid, // Changed from responderId to responderUid
+            status: "ACCEPTED", // Changed status to ACCEPTED
+            acceptedAt: serverTimestamp()
         });
     },
     
@@ -176,8 +199,8 @@ const FirebaseEmergency = {
         }
     },
     
-    subscribeToUserEmergencies(userId, callback) {
-        if (!firebaseReady || !userId || !db) {
+    subscribeToUserEmergencies(victimUid, callback) {
+        if (!firebaseReady || !victimUid || !db) {
             return null;
         }
         
@@ -185,7 +208,7 @@ const FirebaseEmergency = {
             const emergenciesRef = collection(db, 'emergencies');
             const q = query(
                 emergenciesRef,
-                where('userId', '==', userId),
+                where('victimUid', '==', victimUid), // Changed from userId to victimUid
                 orderBy('startedAt', 'desc')
             );
             
@@ -204,6 +227,80 @@ const FirebaseEmergency = {
         } catch (error) {
             console.error('Error setting up user emergencies subscription:', error);
             return null;
+        }
+    },
+    
+    // Subscribe to active emergency for victim (to see responder acceptance)
+    subscribeToActiveEmergencyForVictim(victimUid, callback) {
+        if (!firebaseReady || !victimUid || !db) {
+            return null;
+        }
+        
+        try {
+            const emergenciesRef = collection(db, 'emergencies');
+            const q = query(
+                emergenciesRef,
+                where('victimUid', '==', victimUid),
+                where('status', 'in', ['ACTIVE', 'ACCEPTED']), // Listen for ACTIVE and ACCEPTED
+                orderBy('startedAt', 'desc'),
+                // Limit to 1 (most recent active emergency)
+            );
+            
+            return onSnapshot(q, (snapshot) => {
+                if (snapshot.empty) {
+                    callback(null);
+                    return;
+                }
+                
+                const emergencyDoc = snapshot.docs[0];
+                const emergency = {
+                    id: emergencyDoc.id,
+                    ...emergencyDoc.data()
+                };
+                callback(emergency);
+            }, (error) => {
+                console.error('Error in active emergency subscription for victim:', error);
+            });
+        } catch (error) {
+            // If orderBy fails (index needed), try without it
+            try {
+                const emergenciesRef = collection(db, 'emergencies');
+                const q = query(
+                    emergenciesRef,
+                    where('victimUid', '==', victimUid),
+                    where('status', 'in', ['ACTIVE', 'ACCEPTED'])
+                );
+                
+                return onSnapshot(q, (snapshot) => {
+                    if (snapshot.empty) {
+                        callback(null);
+                        return;
+                    }
+                    
+                    // Get most recent
+                    const emergencies = [];
+                    snapshot.forEach(doc => {
+                        emergencies.push({
+                            id: doc.id,
+                            ...doc.data()
+                        });
+                    });
+                    
+                    // Sort by startedAt manually
+                    emergencies.sort((a, b) => {
+                        const dateA = a.startedAt?.toDate ? a.startedAt.toDate() : new Date(a.startedAt || 0);
+                        const dateB = b.startedAt?.toDate ? b.startedAt.toDate() : new Date(b.startedAt || 0);
+                        return dateB - dateA;
+                    });
+                    
+                    callback(emergencies[0] || null);
+                }, (error) => {
+                    console.error('Error in active emergency subscription for victim:', error);
+                });
+            } catch (retryError) {
+                console.error('Error setting up active emergency subscription for victim:', retryError);
+                return null;
+            }
         }
     },
     

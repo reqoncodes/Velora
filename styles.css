@@ -421,6 +421,9 @@ body::before {
     justify-content: center;
     gap: var(--spacing-lg);
     flex: 1;
+    position: relative;
+    z-index: 10;
+    pointer-events: auto;
 }
 
 @keyframes cardSlideIn {
@@ -683,6 +686,9 @@ body::before {
     align-items: center;
     gap: var(--spacing-lg);
     width: 100%;
+    position: relative;
+    z-index: 10;
+    pointer-events: auto;
 }
 
 .role-btn {
@@ -702,6 +708,10 @@ body::before {
     gap: var(--spacing-xs);
     position: relative;
     overflow: hidden;
+    pointer-events: auto;
+    z-index: 10;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
 }
 
 .role-btn::before {
